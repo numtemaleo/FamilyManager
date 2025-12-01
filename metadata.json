@@ -1,0 +1,7 @@
+{
+  "name": "FamilyManager",
+  "description": "A comprehensive platform for family finance management, accounting, assets tracking, and governance.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}
