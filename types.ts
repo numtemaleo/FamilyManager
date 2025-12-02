@@ -27,6 +27,7 @@ export interface ChartOfAccountItem {
   defaultType: TransactionType;
   isActive: boolean;
   isCustom?: boolean; // Indicates if the account was added by the user
+  isDefault?: boolean; // Indicates if this is the primary account for this type
 }
 
 export interface Transaction {
@@ -39,6 +40,7 @@ export interface Transaction {
   subCategory?: string;
   accountClass: AccountClass;
   memberId: string; // Qui a fait la dépense
+  projectId?: string; // Linked Project ID
   proofUrl?: string; // Photo du ticket
   notes?: string;
 }
@@ -82,6 +84,22 @@ export interface BudgetItem {
   period: string; // "2023-10"
 }
 
+// --- Project Types (Enhanced) ---
+export interface ProjectTask {
+  id: string;
+  label: string;
+  isDone: boolean;
+  assigneeId?: string;
+}
+
+export interface ProjectDocument {
+  id: string;
+  name: string;
+  type: 'PDF' | 'IMAGE' | 'OTHER';
+  url: string; // Mock URL
+  uploadDate: string;
+}
+
 export interface Project {
   id: string;
   name: string; // Ex: "Mariage Alice", "Voyage Japon"
@@ -90,6 +108,35 @@ export interface Project {
   deadline: string;
   status: 'IN_PROGRESS' | 'COMPLETED' | 'PAUSED';
   description?: string;
+  fundingType: 'REAL' | 'VIRTUAL'; // REAL = Compte épargne dédié, VIRTUAL = Juste un suivi budgétaire
+  tasks: ProjectTask[];
+  documents: ProjectDocument[];
+}
+
+// --- Personal Profile Types ---
+export interface PersonalGoal {
+  id: string;
+  title: string;
+  targetAmount: number;
+  currentAmount: number;
+  deadline?: string;
+}
+
+export type Role = 'ADMIN' | 'FINANCE_MANAGER' | 'CONTRIBUTOR' | 'OBSERVER';
+
+export interface Member {
+  id: string;
+  name: string;
+  email?: string;
+  phone?: string;
+  role: Role;
+  avatarUrl?: string;
+  bio?: string;
+  personalGoals?: PersonalGoal[];
+  preferences?: {
+    emailNotifications: boolean;
+    appNotifications: boolean;
+  };
 }
 
 // --- Governance Types ---
@@ -113,16 +160,6 @@ export interface Proposal {
   impactAmount?: number; // Si la décision implique une dépense
 }
 
-export type Role = 'ADMIN' | 'FINANCE_MANAGER' | 'CONTRIBUTOR' | 'OBSERVER';
-
-export interface Member {
-  id: string;
-  name: string;
-  email?: string;
-  role: Role;
-  avatarUrl?: string;
-}
-
 export interface FamilySettings {
   name: string;
   currency: Currency;
@@ -137,4 +174,17 @@ export interface FinancialSummary {
   monthlyIncome: number;
   monthlyExpenses: number;
   cashflow: number;
+}
+// --- Subscription Type ---
+export type SubscriptionFrequency = 'MONTHLY' | 'YEARLY' | 'WEEKLY';
+
+export interface Subscription {
+  id: string;
+  name: string; // Ex: Netflix, Loyer
+  amount: number;
+  frequency: SubscriptionFrequency;
+  nextPaymentDate: string;
+  category: string; // Linked to Plan Comptable
+  isActive: boolean;
+  logoUrl?: string;
 }

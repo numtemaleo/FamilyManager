@@ -2,7 +2,7 @@
 import React, { createContext, useContext, useState, ReactNode } from 'react';
 import { 
   Transaction, Asset, Member, Liability, BudgetItem, FamilySettings, 
-  TransactionType, Project, Proposal, Vote, ChartOfAccountItem, InternalDebt 
+  TransactionType, Project, Proposal, Vote, ChartOfAccountItem, InternalDebt, Subscription 
 } from '../types';
 import { 
   MOCK_TRANSACTIONS, MOCK_ASSETS, MOCK_MEMBERS, MOCK_BUDGET, 
@@ -12,6 +12,7 @@ import {
 
 interface FamilyState {
   settings: FamilySettings;
+  currentUser: Member;
   members: Member[];
   transactions: Transaction[];
   assets: Asset[];
@@ -21,6 +22,7 @@ interface FamilyState {
   projects: Project[];
   proposals: Proposal[];
   chartOfAccounts: ChartOfAccountItem[];
+  subscriptions: Subscription[];
 }
 
 interface FamilyContextType extends FamilyState {
@@ -28,6 +30,7 @@ interface FamilyContextType extends FamilyState {
   addAsset: (asset: Asset) => void;
   updateSettings: (settings: Partial<FamilySettings>) => void;
   addProject: (project: Project) => void;
+  updateProject: (id: string, updates: Partial<Project>) => void; // New Action
   addProposal: (proposal: Proposal) => void;
   castVote: (proposalId: string, vote: Vote) => void;
   addAccount: (account: ChartOfAccountItem) => void;
@@ -35,6 +38,8 @@ interface FamilyContextType extends FamilyState {
   addInternalDebt: (debt: InternalDebt) => void;
   addMember: (member: Member) => void;
   removeMember: (id: string) => void;
+  updateCurrentUser: (updates: Partial<Member>) => void;
+  addSubscription: (sub: Subscription) => void;
   getFinancialSummary: () => any;
 }
 
@@ -49,6 +54,8 @@ export const FamilyProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   });
 
   const [members, setMembers] = useState<Member[]>(MOCK_MEMBERS);
+  const [currentUser, setCurrentUser] = useState<Member>(MOCK_MEMBERS[0]); // Mock Logged in user as Alice
+
   const [transactions, setTransactions] = useState<Transaction[]>(MOCK_TRANSACTIONS);
   const [assets, setAssets] = useState<Asset[]>(MOCK_ASSETS);
   
@@ -65,15 +72,35 @@ export const FamilyProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   const [projects, setProjects] = useState<Project[]>(MOCK_PROJECTS);
   const [proposals, setProposals] = useState<Proposal[]>(MOCK_PROPOSALS);
   const [chartOfAccounts, setChartOfAccounts] = useState<ChartOfAccountItem[]>(FAMILY_PLAN_COMPTABLE);
+  
+  const [subscriptions, setSubscriptions] = useState<Subscription[]>([
+      { id: 'sub1', name: 'Netflix', amount: 17.99, frequency: 'MONTHLY', nextPaymentDate: '2023-11-05', category: 'Loisirs & Vacances', isActive: true },
+      { id: 'sub2', name: 'Assurance Habitation', amount: 45.00, frequency: 'MONTHLY', nextPaymentDate: '2023-11-01', category: 'Logement (Loyer, Eau, Elec)', isActive: true },
+      { id: 'sub3', name: 'Spotify Famille', amount: 14.99, frequency: 'MONTHLY', nextPaymentDate: '2023-11-12', category: 'Loisirs & Vacances', isActive: true },
+  ]);
 
   // --- Actions ---
   const addTransaction = (tx: Transaction) => {
     setTransactions(prev => [tx, ...prev]);
-    // Also update budget actuals if applicable (simplified logic)
+    
+    // Update Budget Actuals
     if(tx.type === TransactionType.EXPENSE) {
        setBudget(prev => prev.map(b => 
          b.category === tx.category ? { ...b, actual: b.actual + tx.amount } : b
        ));
+    }
+
+    // Update Project Progress if linked
+    if (tx.projectId) {
+        setProjects(prev => prev.map(p => {
+            if (p.id === tx.projectId) {
+                // If TRANSFER (Saving) or REVENUE -> Add to savedAmount
+                if (tx.type === TransactionType.TRANSFER || tx.type === TransactionType.REVENUE) {
+                    return { ...p, savedAmount: p.savedAmount + tx.amount };
+                }
+            }
+            return p;
+        }));
     }
   };
 
@@ -87,6 +114,12 @@ export const FamilyProvider: React.FC<{ children: ReactNode }> = ({ children }) 
 
   const addProject = (project: Project) => {
     setProjects(prev => [...prev, project]);
+  };
+
+  const updateProject = (id: string, updates: Partial<Project>) => {
+    setProjects(prev => prev.map(p => 
+        p.id === id ? { ...p, ...updates } : p
+    ));
   };
 
   const addProposal = (proposal: Proposal) => {
@@ -124,13 +157,21 @@ export const FamilyProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     setMembers(prev => prev.filter(m => m.id !== id));
   };
 
+  const updateCurrentUser = (updates: Partial<Member>) => {
+    setCurrentUser(prev => ({ ...prev, ...updates }));
+    setMembers(prev => prev.map(m => m.id === currentUser.id ? { ...m, ...updates } : m));
+  };
+
+  const addSubscription = (sub: Subscription) => {
+      setSubscriptions(prev => [...prev, sub]);
+  };
+
   // --- Computed Logic (Selectors) ---
   const getFinancialSummary = () => {
     const totalAssetsVal = assets.reduce((sum, a) => sum + a.value, 0);
     const totalLiabilitiesVal = liabilities.reduce((sum, l) => sum + l.remainingAmount, 0);
     const netWorth = totalAssetsVal - totalLiabilitiesVal;
 
-    // Simple monthly calc (should be filtered by date in real app)
     const monthlyIncome = transactions
       .filter(t => t.type === TransactionType.REVENUE)
       .reduce((sum, t) => sum + t.amount, 0);
@@ -151,6 +192,7 @@ export const FamilyProvider: React.FC<{ children: ReactNode }> = ({ children }) 
 
   const value = {
     settings,
+    currentUser,
     members,
     transactions,
     assets,
@@ -160,10 +202,12 @@ export const FamilyProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     projects,
     proposals,
     chartOfAccounts,
+    subscriptions,
     addTransaction,
     addAsset,
     updateSettings,
     addProject,
+    updateProject,
     addProposal,
     castVote,
     addAccount,
@@ -171,6 +215,8 @@ export const FamilyProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     addInternalDebt,
     addMember,
     removeMember,
+    updateCurrentUser,
+    addSubscription,
     getFinancialSummary
   };
 

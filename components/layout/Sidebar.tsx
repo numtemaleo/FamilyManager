@@ -13,7 +13,8 @@ import {
   ChevronRight,
   ShieldCheck,
   BookOpen,
-  ArrowLeftRight
+  ArrowLeftRight,
+  FileBarChart
 } from 'lucide-react';
 import { useFamily } from '../../context/FamilyContext';
 
@@ -22,12 +23,14 @@ export enum View {
   TRANSACTIONS = 'TRANSACTIONS',
   BILAN = 'BILAN',
   RESULTAT = 'RESULTAT',
+  REPORTS = 'REPORTS',
   ASSETS = 'ASSETS',
   INTERNAL_DEBTS = 'INTERNAL_DEBTS',
   BUDGET = 'BUDGET',
   GOVERNANCE = 'GOVERNANCE',
   SETTINGS = 'SETTINGS',
   PLAN_COMPTABLE = 'PLAN_COMPTABLE',
+  PROFILE = 'PROFILE',
 }
 
 interface SidebarProps {
@@ -44,6 +47,7 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, setCurrentView, isOpen }
       title: "PILOTAGE",
       items: [
         { id: View.DASHBOARD, label: 'Tableau de bord', icon: LayoutDashboard },
+        { id: View.REPORTS, label: 'Rapports & Exports', icon: FileBarChart },
       ]
     },
     {
@@ -83,8 +87,8 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, setCurrentView, isOpen }
       <div className="h-16 flex items-center px-6 border-b border-slate-800 bg-slate-950">
         <ShieldCheck className="text-emerald-500 mr-2" size={24} />
         <div>
-          <h1 className="text-white font-bold text-lg tracking-tight">FamilyManager</h1>
-          <p className="text-xs text-slate-500 uppercase tracking-wider">{settings.name}</p>
+          <h1 className="text-white font-bold text-lg tracking-tight">Financy</h1>
+          <p className="text-xs text-slate-500 uppercase tracking-wider truncate max-w-[140px]">{settings.name}</p>
         </div>
       </div>
 

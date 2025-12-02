@@ -6,15 +6,17 @@ export const CURRENT_FAMILY_NAME = "Famille Martin";
 // --- Plan Comptable Familial Standardisé ---
 export const FAMILY_PLAN_COMPTABLE: ChartOfAccountItem[] = [
   // Classe 7 : Revenus (Produits)
-  { code: '701', label: 'Salaires & Primes', class: AccountClass.PRODUITS, defaultType: TransactionType.REVENUE, isActive: true },
+  { code: '701', label: 'Salaires & Primes', class: AccountClass.PRODUITS, defaultType: TransactionType.REVENUE, isActive: true, isDefault: true },
   { code: '702', label: 'Revenus Financiers / Dividendes', class: AccountClass.PRODUITS, defaultType: TransactionType.REVENUE, isActive: true },
-  { code: '703', label: 'Allocations & Aides', class: AccountClass.PRODUITS, defaultType: TransactionType.REVENUE, isActive: true },
+  { code: '703', label: 'Allocations & Aides (CAF)', class: AccountClass.PRODUITS, defaultType: TransactionType.REVENUE, isActive: true },
   { code: '704', label: 'Revenus Locatifs', class: AccountClass.PRODUITS, defaultType: TransactionType.REVENUE, isActive: true },
   { code: '705', label: 'Cadeaux & Ventes d\'objets', class: AccountClass.PRODUITS, defaultType: TransactionType.REVENUE, isActive: true },
-  
+  { code: '706', label: 'Revenus Auto-Entrepreneur', class: AccountClass.PRODUITS, defaultType: TransactionType.REVENUE, isActive: true, isCustom: true },
+  { code: '707', label: 'Pensions & Rentes', class: AccountClass.PRODUITS, defaultType: TransactionType.REVENUE, isActive: true },
+
   // Classe 6 : Dépenses (Charges)
-  { code: '601', label: 'Alimentation & Supermarché', class: AccountClass.CHARGES, defaultType: TransactionType.EXPENSE, isActive: true },
-  { code: '602', label: 'Logement (Loyer, Eau, Elec)', class: AccountClass.CHARGES, defaultType: TransactionType.EXPENSE, isActive: true },
+  { code: '601', label: 'Alimentation & Supermarché', class: AccountClass.CHARGES, defaultType: TransactionType.EXPENSE, isActive: true, isDefault: true },
+  { code: '602', label: 'Logement (Loyer, Eau, Elec)', class: AccountClass.CHARGES, defaultType: TransactionType.EXPENSE, isActive: true, isDefault: true },
   { code: '603', label: 'Transport & Véhicule', class: AccountClass.CHARGES, defaultType: TransactionType.EXPENSE, isActive: true },
   { code: '604', label: 'Santé & Assurances', class: AccountClass.CHARGES, defaultType: TransactionType.EXPENSE, isActive: true },
   { code: '605', label: 'Éducation & Scolarité', class: AccountClass.CHARGES, defaultType: TransactionType.EXPENSE, isActive: true },
@@ -23,18 +25,42 @@ export const FAMILY_PLAN_COMPTABLE: ChartOfAccountItem[] = [
   { code: '608', label: 'Impôts & Taxes', class: AccountClass.CHARGES, defaultType: TransactionType.EXPENSE, isActive: true },
   
   // Classe 2 : Investissements (Immobilisations)
-  { code: '201', label: 'Achat Immobilier', class: AccountClass.IMMOBILISATIONS, defaultType: TransactionType.ASSET_ACQUISITION, isActive: true },
+  { code: '201', label: 'Achat Immobilier', class: AccountClass.IMMOBILISATIONS, defaultType: TransactionType.ASSET_ACQUISITION, isActive: true, isDefault: true },
   { code: '202', label: 'Achat Véhicule', class: AccountClass.IMMOBILISATIONS, defaultType: TransactionType.ASSET_ACQUISITION, isActive: true },
   { code: '203', label: 'Placements Financiers', class: AccountClass.IMMOBILISATIONS, defaultType: TransactionType.ASSET_ACQUISITION, isActive: true },
 
   // Classe 4 : Dettes
-  { code: '401', label: 'Remboursement Emprunt', class: AccountClass.TIERS, defaultType: TransactionType.DEBT_PAYMENT, isActive: true },
+  { code: '401', label: 'Remboursement Emprunt', class: AccountClass.TIERS, defaultType: TransactionType.DEBT_PAYMENT, isActive: true, isDefault: true },
 ];
 
 export const MOCK_MEMBERS: Member[] = [
-  { id: '1', name: 'Alice Martin', role: 'ADMIN' },
-  { id: '2', name: 'Bob Martin', role: 'FINANCE_MANAGER' },
-  { id: '3', name: 'Charlie Martin', role: 'CONTRIBUTOR' },
+  { 
+    id: '1', 
+    name: 'Alice Martin', 
+    role: 'ADMIN',
+    email: 'alice@famille-martin.com',
+    phone: '06 12 34 56 78',
+    bio: 'Gestionnaire principale de la comptabilité familiale.',
+    personalGoals: [
+      { id: 'pg1', title: 'Épargne Retraite', targetAmount: 50000, currentAmount: 12500, deadline: '2030-01-01' }
+    ],
+    preferences: { emailNotifications: true, appNotifications: true }
+  },
+  { 
+    id: '2', 
+    name: 'Bob Martin', 
+    role: 'FINANCE_MANAGER',
+    email: 'bob@famille-martin.com',
+    personalGoals: [],
+    preferences: { emailNotifications: false, appNotifications: true }
+  },
+  { 
+    id: '3', 
+    name: 'Charlie Martin', 
+    role: 'CONTRIBUTOR',
+    personalGoals: [],
+    preferences: { emailNotifications: false, appNotifications: false }
+  },
 ];
 
 export const MOCK_ASSETS: Asset[] = [
@@ -107,7 +133,7 @@ export const MOCK_TRANSACTIONS: Transaction[] = [
     label: 'Freelance Bob',
     amount: 1200,
     type: TransactionType.REVENUE,
-    category: 'Salaires & Primes',
+    category: 'Revenus Auto-Entrepreneur',
     accountClass: AccountClass.PRODUITS,
     memberId: '2'
   },
@@ -131,7 +157,15 @@ export const MOCK_PROJECTS: Project[] = [
     savedAmount: 3200,
     deadline: '2024-06-01',
     status: 'IN_PROGRESS',
-    description: 'Voyage familial de 3 semaines.'
+    description: 'Voyage familial de 3 semaines.',
+    fundingType: 'VIRTUAL',
+    tasks: [
+      { id: 't1', label: 'Réserver billets avion', isDone: false },
+      { id: 't2', label: 'Lister hôtels', isDone: true, assigneeId: '1' }
+    ],
+    documents: [
+      { id: 'd1', name: 'Devis Agence.pdf', type: 'PDF', url: '#', uploadDate: '2023-09-15' }
+    ]
   },
   {
     id: 'p2',
@@ -139,7 +173,10 @@ export const MOCK_PROJECTS: Project[] = [
     targetAmount: 15000,
     savedAmount: 15000,
     deadline: '2023-12-01',
-    status: 'COMPLETED'
+    status: 'COMPLETED',
+    fundingType: 'REAL',
+    tasks: [],
+    documents: []
   }
 ];
 
