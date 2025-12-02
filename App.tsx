@@ -6,12 +6,13 @@ import {
   CheckCircle2, AlertCircle, Target, Users, Vote, Settings, Save, X, Edit2, FolderOpen,
   Car, Landmark, Gem, Laptop, Calendar, ArrowRight, Clock, User, Zap, Lock, Trash2, Mail,
   LogOut, ChevronDown, BellRing, Download, Printer, FileText, Layout, GripVertical, Eye, EyeOff,
-  Shield, Phone, AtSign, CreditCard, Repeat, CheckSquare, File, UploadCloud, Calculator, Star, Archive
+  Shield, Phone, AtSign, CreditCard, Repeat, CheckSquare, File, UploadCloud, Calculator, Star, Archive,
+  ChevronLeft, ChevronRight as ChevronRightIcon, Tag, FolderLock
 } from 'lucide-react';
 import { FamilyProvider, useFamily } from './context/FamilyContext';
 import Sidebar, { View } from './components/layout/Sidebar';
 import { BudgetChart, ExpensesPieChart, AssetsDistributionChart, LiabilitiesDistributionChart, IncomeVsExpenseChart, ProjectContributionChart } from './components/FinancialCharts';
-import { TransactionType, AccountClass, Transaction, VoteOption, ChartOfAccountItem, InternalDebt, Asset, Project, Role, Member, PersonalGoal, Subscription, ProjectTask } from './types';
+import { TransactionType, AccountClass, Transaction, VoteOption, ChartOfAccountItem, InternalDebt, Asset, Project, Role, Member, PersonalGoal, Subscription, ProjectTask, FamilyDocument } from './types';
 import Modal from './components/ui/Modal';
 import AssistantChat from './components/AssistantChat';
 import LandingPage from './components/LandingPage';
@@ -487,12 +488,313 @@ const TransactionsPage: React.FC = () => {
   );
 };
 
-// ... PlanComptablePage, ReportsPage, BilanPage, ResultatPage, SubscriptionsPage, InternalDebtsPage, AssetsPage, BudgetPage, GovernancePage, SettingsPage, ProfilePage components remain unchanged ...
-// NOTE: For brevity, I am not repeating all page components here as they don't need changes for this step. 
-// Assuming they are present in the file context as established before.
-// I will just include the updated MainLayout and App component logic below.
+const CalendarPage: React.FC = () => {
+    const { subscriptions, transactions, liabilities } = useFamily();
+    const [currentDate, setCurrentDate] = useState(new Date());
 
-// (Include previous page implementations here in the real file to keep it working)
+    const getDaysInMonth = (year: number, month: number) => {
+        return new Date(year, month + 1, 0).getDate();
+    };
+
+    const firstDayOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1).getDay(); // 0 is Sunday
+    const daysInMonth = getDaysInMonth(currentDate.getFullYear(), currentDate.getMonth());
+    
+    // Adjust for French calendar (Monday start)
+    const startOffset = firstDayOfMonth === 0 ? 6 : firstDayOfMonth - 1; 
+
+    const monthName = currentDate.toLocaleString('fr-FR', { month: 'long', year: 'numeric' });
+
+    // Events Logic
+    const getEventsForDay = (day: number) => {
+        const dateStr = `${currentDate.getFullYear()}-${String(currentDate.getMonth()+1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const events = [];
+
+        // 1. Transactions (History)
+        const dayTxs = transactions.filter(t => t.date === dateStr);
+        dayTxs.forEach(t => events.push({ type: 'TX', label: t.label, amount: t.amount, isExpense: t.type === 'EXPENSE' }));
+
+        // 2. Subscriptions (Forecast)
+        subscriptions.forEach(sub => {
+            const subDate = new Date(sub.nextPaymentDate);
+            // Simple check if it falls on this day of the month (approx for monthly)
+            // For real production, use a library like RRule
+            if (sub.frequency === 'MONTHLY' && subDate.getDate() === day && sub.isActive && day > new Date().getDate()) {
+                events.push({ type: 'SUB', label: sub.name, amount: sub.amount, isExpense: true });
+            }
+        });
+
+        // 3. Liabilities (Loans)
+        liabilities.forEach(l => {
+             // Mock loan date usually 5th of month
+             if (day === 5 && l.remainingAmount > 0 && day > new Date().getDate()) {
+                 events.push({ type: 'LOAN', label: l.name, amount: l.monthlyPayment, isExpense: true });
+             }
+        });
+
+        return events;
+    };
+
+    const prevMonth = () => setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1));
+    const nextMonth = () => setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1));
+
+    return (
+        <div className="space-y-6 animate-fade-in">
+            <div className="flex items-center justify-between bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+                <button onClick={prevMonth} className="p-2 hover:bg-slate-100 rounded-full"><ChevronLeft /></button>
+                <h2 className="text-xl font-bold text-slate-800 capitalize">{monthName}</h2>
+                <button onClick={nextMonth} className="p-2 hover:bg-slate-100 rounded-full"><ChevronRightIcon /></button>
+            </div>
+
+            <div className="grid grid-cols-7 gap-4 text-center mb-2">
+                {['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map(d => (
+                    <div key={d} className="text-xs font-bold text-slate-400 uppercase tracking-wider">{d}</div>
+                ))}
+            </div>
+
+            <div className="grid grid-cols-7 gap-4 auto-rows-fr">
+                {/* Empty Cells */}
+                {Array.from({ length: startOffset }).map((_, i) => (
+                    <div key={`empty-${i}`} className="h-32 bg-slate-50/50 rounded-xl border border-transparent"></div>
+                ))}
+
+                {/* Days */}
+                {Array.from({ length: daysInMonth }).map((_, i) => {
+                    const day = i + 1;
+                    const events = getEventsForDay(day);
+                    const isToday = new Date().getDate() === day && new Date().getMonth() === currentDate.getMonth();
+
+                    return (
+                        <div key={day} className={`h-32 bg-white rounded-xl border border-slate-100 p-2 overflow-y-auto ${isToday ? 'ring-2 ring-indigo-500' : ''}`}>
+                            <div className={`text-xs font-bold mb-2 flex justify-between items-center ${isToday ? 'text-indigo-600' : 'text-slate-400'}`}>
+                                <span>{day}</span>
+                                {events.length > 0 && <span className="w-1.5 h-1.5 bg-indigo-400 rounded-full"></span>}
+                            </div>
+                            <div className="space-y-1">
+                                {events.map((ev, idx) => (
+                                    <div key={idx} className={`text-[10px] px-1.5 py-0.5 rounded truncate ${ev.isExpense ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-600'}`}>
+                                        {ev.isExpense ? '-' : '+'}{Math.round(ev.amount)}€ <span className="opacity-75">{ev.label}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    );
+                })}
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="bg-indigo-50 border border-indigo-100 rounded-xl p-4 flex items-center gap-4">
+                     <div className="p-2 bg-indigo-200 text-indigo-700 rounded-full"><Calendar size={20}/></div>
+                     <div>
+                         <p className="text-xs text-indigo-800 font-bold uppercase">Projection Fin de Mois</p>
+                         <p className="text-sm text-indigo-600">Solde estimé : <span className="font-bold">+450.00 €</span></p>
+                     </div>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+const DocumentsPage: React.FC = () => {
+    const { documents, addDocument, removeDocument, members } = useFamily();
+    const [filterCategory, setFilterCategory] = useState<string>('ALL');
+    const [search, setSearch] = useState('');
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    
+    // Preview State
+    const [previewDoc, setPreviewDoc] = useState<FamilyDocument | null>(null);
+    
+    // Upload Mock Form
+    const [newDoc, setNewDoc] = useState<{title: string; category: string}>({ title: '', category: 'OTHER' });
+
+    const filteredDocs = documents.filter(doc => {
+        const matchesCat = filterCategory === 'ALL' || doc.category === filterCategory;
+        const matchesSearch = doc.title.toLowerCase().includes(search.toLowerCase()) || doc.tags?.some(t => t.toLowerCase().includes(search.toLowerCase()));
+        return matchesCat && matchesSearch;
+    });
+
+    const handleUpload = (e: React.FormEvent) => {
+        e.preventDefault();
+        if(newDoc.title) {
+            const doc: FamilyDocument = {
+                id: Date.now().toString(),
+                title: newDoc.title,
+                category: newDoc.category as any,
+                uploadDate: new Date().toISOString().split('T')[0],
+                fileType: 'PDF',
+                size: '1.5 Mo',
+                isConfidential: true
+            };
+            addDocument(doc);
+            setIsModalOpen(false);
+            setNewDoc({ title: '', category: 'OTHER' });
+        }
+    };
+
+    const handleDownload = (doc: FamilyDocument) => {
+        alert(`Téléchargement de "${doc.title}" lancé...`);
+    };
+
+    const getCategoryLabel = (cat: string) => {
+        const map: Record<string, string> = {
+            'IDENTITY': 'Identité', 'HOUSING': 'Logement', 'FINANCE': 'Banque', 'TAX': 'Impôts', 'INSURANCE': 'Assurance', 'OTHER': 'Autre'
+        };
+        return map[cat] || cat;
+    };
+
+    const getIcon = (cat: string) => {
+         switch(cat) {
+            case 'IDENTITY': return <UserCircle className="text-blue-500" />;
+            case 'HOUSING': return <Building2 className="text-amber-500" />;
+            case 'FINANCE': return <Wallet className="text-emerald-500" />;
+            case 'TAX': return <Scale className="text-slate-500" />;
+            case 'INSURANCE': return <Shield className="text-red-500" />;
+            default: return <FileText className="text-slate-400" />;
+         }
+    };
+
+    return (
+        <div className="space-y-6 animate-fade-in">
+             <div className="flex flex-col md:flex-row justify-between items-center gap-4">
+                 <div className="relative w-full md:w-96">
+                     <Search className="absolute left-3 top-2.5 text-slate-400" size={18} />
+                     <input 
+                        type="text" 
+                        placeholder="Rechercher un document..." 
+                        className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                        value={search}
+                        onChange={e => setSearch(e.target.value)}
+                     />
+                 </div>
+                 <button onClick={() => setIsModalOpen(true)} className="bg-slate-900 text-white px-4 py-2 rounded-xl font-bold flex items-center gap-2 hover:bg-slate-800">
+                     <UploadCloud size={18} /> Uploader
+                 </button>
+             </div>
+
+             <div className="flex gap-2 overflow-x-auto pb-2">
+                 {['ALL', 'IDENTITY', 'HOUSING', 'FINANCE', 'TAX', 'INSURANCE'].map(cat => (
+                     <button 
+                        key={cat}
+                        onClick={() => setFilterCategory(cat)}
+                        className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-colors ${filterCategory === cat ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'}`}
+                     >
+                         {cat === 'ALL' ? 'Tous' : getCategoryLabel(cat)}
+                     </button>
+                 ))}
+             </div>
+
+             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                 {filteredDocs.map(doc => (
+                     <div key={doc.id} className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm hover:shadow-md transition-all group relative">
+                         <div className="flex justify-between items-start mb-3">
+                             <div className="p-2 bg-slate-50 rounded-lg">{getIcon(doc.category)}</div>
+                             {doc.isConfidential && (
+                                <span title="Confidentiel">
+                                  <Lock size={14} className="text-amber-500" />
+                                </span>
+                             )}
+                         </div>
+                         <h4 className="font-bold text-slate-800 text-sm mb-1 truncate">{doc.title}</h4>
+                         <p className="text-xs text-slate-400 mb-3">{doc.uploadDate} • {doc.size}</p>
+                         
+                         <div className="flex gap-1 flex-wrap mb-4">
+                             {doc.tags?.map(tag => (
+                                 <span key={tag} className="text-[10px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded">{tag}</span>
+                             ))}
+                             <span className="text-[10px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded uppercase">{doc.fileType}</span>
+                         </div>
+
+                         <div className="flex gap-2">
+                             <button 
+                                onClick={() => setPreviewDoc(doc)}
+                                className="flex-1 bg-slate-900 text-white py-1.5 rounded-lg text-xs font-medium opacity-0 group-hover:opacity-100 transition-opacity"
+                             >
+                                 Ouvrir
+                             </button>
+                             <button 
+                                onClick={() => removeDocument(doc.id)}
+                                className="p-1.5 text-red-400 hover:bg-red-50 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity"
+                             >
+                                 <Trash2 size={16} />
+                             </button>
+                         </div>
+                     </div>
+                 ))}
+             </div>
+
+             {/* Upload Modal */}
+             <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Ajouter un document">
+                 <form onSubmit={handleUpload} className="space-y-4">
+                     <div className="border-2 border-dashed border-slate-300 rounded-xl p-8 text-center bg-slate-50 cursor-pointer hover:bg-slate-100 transition-colors">
+                         <UploadCloud className="mx-auto text-slate-400 mb-2" size={32} />
+                         <p className="text-sm text-slate-600 font-medium">Glissez un fichier ici</p>
+                         <p className="text-xs text-slate-400">ou cliquez pour parcourir</p>
+                     </div>
+                     <div>
+                         <label className="block text-sm font-medium text-slate-700 mb-1">Titre</label>
+                         <input type="text" required className="w-full p-2 border border-slate-300 rounded-lg" value={newDoc.title} onChange={e => setNewDoc({...newDoc, title: e.target.value})} />
+                     </div>
+                     <div>
+                         <label className="block text-sm font-medium text-slate-700 mb-1">Catégorie</label>
+                         <select className="w-full p-2 border border-slate-300 rounded-lg" value={newDoc.category} onChange={e => setNewDoc({...newDoc, category: e.target.value})}>
+                             <option value="IDENTITY">Identité</option>
+                             <option value="HOUSING">Logement</option>
+                             <option value="FINANCE">Finance</option>
+                             <option value="TAX">Impôts</option>
+                             <option value="INSURANCE">Assurance</option>
+                             <option value="OTHER">Autre</option>
+                         </select>
+                     </div>
+                     <button type="submit" className="w-full bg-slate-900 text-white py-2.5 rounded-lg font-bold hover:bg-slate-800 mt-2">Enregistrer</button>
+                 </form>
+             </Modal>
+
+             {/* Preview Modal */}
+             {previewDoc && (
+                 <Modal isOpen={!!previewDoc} onClose={() => setPreviewDoc(null)} title={previewDoc.title}>
+                     <div className="space-y-6">
+                         <div className="bg-slate-100 h-64 rounded-xl flex items-center justify-center border border-slate-200">
+                             <div className="text-center">
+                                 <FileText size={48} className="text-slate-300 mx-auto mb-2" />
+                                 <p className="text-slate-500 text-sm">Prévisualisation simulée</p>
+                                 <p className="text-xs text-slate-400 font-mono">{previewDoc.fileType} • {previewDoc.size}</p>
+                             </div>
+                         </div>
+                         <div className="bg-slate-50 p-4 rounded-lg text-sm space-y-2">
+                             <div className="flex justify-between">
+                                 <span className="text-slate-500">Catégorie</span>
+                                 <span className="font-medium text-slate-800">{getCategoryLabel(previewDoc.category)}</span>
+                             </div>
+                             <div className="flex justify-between">
+                                 <span className="text-slate-500">Date d'ajout</span>
+                                 <span className="font-medium text-slate-800">{previewDoc.uploadDate}</span>
+                             </div>
+                             <div className="flex justify-between">
+                                 <span className="text-slate-500">Confidentialité</span>
+                                 <span className={`font-bold ${previewDoc.isConfidential ? 'text-amber-600' : 'text-emerald-600'}`}>
+                                     {previewDoc.isConfidential ? 'Restreint' : 'Public'}
+                                 </span>
+                             </div>
+                         </div>
+                         <div className="flex gap-3">
+                             <button 
+                                onClick={() => handleDownload(previewDoc)}
+                                className="flex-1 bg-indigo-600 text-white py-2.5 rounded-lg font-bold hover:bg-indigo-700 flex items-center justify-center gap-2"
+                             >
+                                 <Download size={18} /> Télécharger
+                             </button>
+                             <button 
+                                onClick={() => setPreviewDoc(null)}
+                                className="flex-1 bg-white border border-slate-200 text-slate-700 py-2.5 rounded-lg font-bold hover:bg-slate-50"
+                             >
+                                 Fermer
+                             </button>
+                         </div>
+                     </div>
+                 </Modal>
+             )}
+        </div>
+    );
+};
 
 const PlanComptablePage: React.FC = () => {
     const { chartOfAccounts, updateAccount, addAccount } = useFamily();
@@ -2001,6 +2303,8 @@ const MainLayout: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
       case View.GOVERNANCE: return <GovernancePage />;
       case View.SETTINGS: return <SettingsPage />;
       case View.PROFILE: return <ProfilePage />;
+      case View.CALENDAR: return <CalendarPage />;
+      case View.DOCUMENTS: return <DocumentsPage />;
       default: return <div className="p-10 text-center text-slate-400">Vue en construction</div>;
     }
   };
@@ -2020,6 +2324,8 @@ const MainLayout: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
           case View.GOVERNANCE: return "Gouvernance Familiale";
           case View.SETTINGS: return "Paramètres";
           case View.PROFILE: return "Mon Profil";
+          case View.CALENDAR: return "Calendrier Financier";
+          case View.DOCUMENTS: return "Coffre-fort Numérique";
           default: return "Financy";
       }
   };

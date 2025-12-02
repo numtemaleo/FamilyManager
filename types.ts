@@ -188,3 +188,18 @@ export interface Subscription {
   isActive: boolean;
   logoUrl?: string;
 }
+
+// --- Digital Safe Types ---
+export type DocumentCategory = 'IDENTITY' | 'HOUSING' | 'FINANCE' | 'TAX' | 'INSURANCE' | 'OTHER';
+
+export interface FamilyDocument {
+    id: string;
+    title: string;
+    category: DocumentCategory;
+    uploadDate: string;
+    fileType: 'PDF' | 'JPG' | 'PNG';
+    size: string;
+    ownerId?: string; // Linked to a specific member
+    tags?: string[];
+    isConfidential: boolean; // Needs special access
+}

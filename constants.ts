@@ -1,5 +1,5 @@
 
-import { Transaction, TransactionType, AccountClass, Asset, Member, BudgetItem, Project, Proposal, ChartOfAccountItem, InternalDebt } from './types';
+import { Transaction, TransactionType, AccountClass, Asset, Member, BudgetItem, Project, Proposal, ChartOfAccountItem, InternalDebt, FamilyDocument } from './types';
 
 export const CURRENT_FAMILY_NAME = "Famille Martin";
 
@@ -230,4 +230,32 @@ export const MOCK_INTERNAL_DEBTS: InternalDebt[] = [
     status: 'PENDING',
     description: 'Avance argent de poche'
   }
+];
+
+export const MOCK_DOCUMENTS: FamilyDocument[] = [
+    {
+        id: 'doc1', title: 'Livret de Famille', category: 'IDENTITY', 
+        uploadDate: '2023-01-10', fileType: 'PDF', size: '2.4 Mo', 
+        tags: ['Important', 'Vital'], isConfidential: false
+    },
+    {
+        id: 'doc2', title: 'Acte de Propriété Maison', category: 'HOUSING', 
+        uploadDate: '2015-06-20', fileType: 'PDF', size: '5.1 Mo', 
+        tags: ['Notaire', 'Immo'], isConfidential: true
+    },
+    {
+        id: 'doc3', title: 'Contrat Assurance Vie', category: 'FINANCE', 
+        uploadDate: '2022-03-15', fileType: 'PDF', size: '1.2 Mo', 
+        ownerId: '1', isConfidential: true
+    },
+    {
+        id: 'doc4', title: 'Passeport Alice', category: 'IDENTITY', 
+        uploadDate: '2023-05-01', fileType: 'JPG', size: '3.5 Mo', 
+        ownerId: '1', isConfidential: false
+    },
+    {
+        id: 'doc5', title: 'Avis Impôt 2022', category: 'TAX', 
+        uploadDate: '2023-09-01', fileType: 'PDF', size: '0.8 Mo', 
+        isConfidential: true
+    }
 ];

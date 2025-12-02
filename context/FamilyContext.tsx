@@ -2,12 +2,12 @@
 import React, { createContext, useContext, useState, ReactNode } from 'react';
 import { 
   Transaction, Asset, Member, Liability, BudgetItem, FamilySettings, 
-  TransactionType, Project, Proposal, Vote, ChartOfAccountItem, InternalDebt, Subscription 
+  TransactionType, Project, Proposal, Vote, ChartOfAccountItem, InternalDebt, Subscription, FamilyDocument 
 } from '../types';
 import { 
   MOCK_TRANSACTIONS, MOCK_ASSETS, MOCK_MEMBERS, MOCK_BUDGET, 
   CURRENT_FAMILY_NAME, MOCK_PROJECTS, MOCK_PROPOSALS, FAMILY_PLAN_COMPTABLE,
-  MOCK_INTERNAL_DEBTS 
+  MOCK_INTERNAL_DEBTS, MOCK_DOCUMENTS
 } from '../constants';
 
 interface FamilyState {
@@ -23,23 +23,32 @@ interface FamilyState {
   proposals: Proposal[];
   chartOfAccounts: ChartOfAccountItem[];
   subscriptions: Subscription[];
+  documents: FamilyDocument[];
 }
 
 interface FamilyContextType extends FamilyState {
   addTransaction: (tx: Transaction) => void;
+  removeTransaction: (id: string) => void; // Added
   addAsset: (asset: Asset) => void;
+  removeAsset: (id: string) => void; // Added
   updateSettings: (settings: Partial<FamilySettings>) => void;
   addProject: (project: Project) => void;
-  updateProject: (id: string, updates: Partial<Project>) => void; // New Action
+  updateProject: (id: string, updates: Partial<Project>) => void;
+  removeProject: (id: string) => void; // Added
   addProposal: (proposal: Proposal) => void;
+  removeProposal: (id: string) => void; // Added
   castVote: (proposalId: string, vote: Vote) => void;
   addAccount: (account: ChartOfAccountItem) => void;
   updateAccount: (code: string, updates: Partial<ChartOfAccountItem>) => void;
   addInternalDebt: (debt: InternalDebt) => void;
+  removeInternalDebt: (id: string) => void; // Added
   addMember: (member: Member) => void;
   removeMember: (id: string) => void;
   updateCurrentUser: (updates: Partial<Member>) => void;
   addSubscription: (sub: Subscription) => void;
+  removeSubscription: (id: string) => void; // Added
+  addDocument: (doc: FamilyDocument) => void;
+  removeDocument: (id: string) => void;
   getFinancialSummary: () => any;
 }
 
@@ -54,7 +63,7 @@ export const FamilyProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   });
 
   const [members, setMembers] = useState<Member[]>(MOCK_MEMBERS);
-  const [currentUser, setCurrentUser] = useState<Member>(MOCK_MEMBERS[0]); // Mock Logged in user as Alice
+  const [currentUser, setCurrentUser] = useState<Member>(MOCK_MEMBERS[0]); 
 
   const [transactions, setTransactions] = useState<Transaction[]>(MOCK_TRANSACTIONS);
   const [assets, setAssets] = useState<Asset[]>(MOCK_ASSETS);
@@ -79,22 +88,19 @@ export const FamilyProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       { id: 'sub3', name: 'Spotify Famille', amount: 14.99, frequency: 'MONTHLY', nextPaymentDate: '2023-11-12', category: 'Loisirs & Vacances', isActive: true },
   ]);
 
+  const [documents, setDocuments] = useState<FamilyDocument[]>(MOCK_DOCUMENTS);
+
   // --- Actions ---
   const addTransaction = (tx: Transaction) => {
     setTransactions(prev => [tx, ...prev]);
-    
-    // Update Budget Actuals
     if(tx.type === TransactionType.EXPENSE) {
        setBudget(prev => prev.map(b => 
          b.category === tx.category ? { ...b, actual: b.actual + tx.amount } : b
        ));
     }
-
-    // Update Project Progress if linked
     if (tx.projectId) {
         setProjects(prev => prev.map(p => {
             if (p.id === tx.projectId) {
-                // If TRANSFER (Saving) or REVENUE -> Add to savedAmount
                 if (tx.type === TransactionType.TRANSFER || tx.type === TransactionType.REVENUE) {
                     return { ...p, savedAmount: p.savedAmount + tx.amount };
                 }
@@ -104,8 +110,16 @@ export const FamilyProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     }
   };
 
+  const removeTransaction = (id: string) => {
+    setTransactions(prev => prev.filter(t => t.id !== id));
+  };
+
   const addAsset = (asset: Asset) => {
     setAssets(prev => [...prev, asset]);
+  };
+
+  const removeAsset = (id: string) => {
+    setAssets(prev => prev.filter(a => a.id !== id));
   };
 
   const updateSettings = (newSettings: Partial<FamilySettings>) => {
@@ -122,14 +136,21 @@ export const FamilyProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     ));
   };
 
+  const removeProject = (id: string) => {
+    setProjects(prev => prev.filter(p => p.id !== id));
+  };
+
   const addProposal = (proposal: Proposal) => {
     setProposals(prev => [proposal, ...prev]);
+  };
+
+  const removeProposal = (id: string) => {
+    setProposals(prev => prev.filter(p => p.id !== id));
   };
 
   const castVote = (proposalId: string, vote: Vote) => {
     setProposals(prev => prev.map(p => {
       if (p.id !== proposalId) return p;
-      // Remove existing vote by same member if any
       const otherVotes = p.votes.filter(v => v.memberId !== vote.memberId);
       return { ...p, votes: [...otherVotes, vote] };
     }));
@@ -149,6 +170,10 @@ export const FamilyProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     setInternalDebts(prev => [...prev, debt]);
   };
 
+  const removeInternalDebt = (id: string) => {
+    setInternalDebts(prev => prev.filter(d => d.id !== id));
+  };
+
   const addMember = (member: Member) => {
     setMembers(prev => [...prev, member]);
   };
@@ -166,7 +191,18 @@ export const FamilyProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       setSubscriptions(prev => [...prev, sub]);
   };
 
-  // --- Computed Logic (Selectors) ---
+  const removeSubscription = (id: string) => {
+    setSubscriptions(prev => prev.filter(s => s.id !== id));
+  };
+
+  const addDocument = (doc: FamilyDocument) => {
+      setDocuments(prev => [...prev, doc]);
+  };
+
+  const removeDocument = (id: string) => {
+      setDocuments(prev => prev.filter(d => d.id !== id));
+  };
+
   const getFinancialSummary = () => {
     const totalAssetsVal = assets.reduce((sum, a) => sum + a.value, 0);
     const totalLiabilitiesVal = liabilities.reduce((sum, l) => sum + l.remainingAmount, 0);
@@ -203,20 +239,29 @@ export const FamilyProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     proposals,
     chartOfAccounts,
     subscriptions,
+    documents,
     addTransaction,
+    removeTransaction,
     addAsset,
+    removeAsset,
     updateSettings,
     addProject,
     updateProject,
+    removeProject,
     addProposal,
+    removeProposal,
     castVote,
     addAccount,
     updateAccount,
     addInternalDebt,
+    removeInternalDebt,
     addMember,
     removeMember,
     updateCurrentUser,
     addSubscription,
+    removeSubscription,
+    addDocument,
+    removeDocument,
     getFinancialSummary
   };
 

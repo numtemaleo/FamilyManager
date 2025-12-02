@@ -14,7 +14,9 @@ import {
   ShieldCheck,
   BookOpen,
   ArrowLeftRight,
-  FileBarChart
+  FileBarChart,
+  Calendar,
+  FolderLock
 } from 'lucide-react';
 import { useFamily } from '../../context/FamilyContext';
 
@@ -24,6 +26,7 @@ export enum View {
   BILAN = 'BILAN',
   RESULTAT = 'RESULTAT',
   REPORTS = 'REPORTS',
+  CALENDAR = 'CALENDAR',
   ASSETS = 'ASSETS',
   INTERNAL_DEBTS = 'INTERNAL_DEBTS',
   BUDGET = 'BUDGET',
@@ -31,6 +34,7 @@ export enum View {
   SETTINGS = 'SETTINGS',
   PLAN_COMPTABLE = 'PLAN_COMPTABLE',
   PROFILE = 'PROFILE',
+  DOCUMENTS = 'DOCUMENTS',
 }
 
 interface SidebarProps {
@@ -49,6 +53,7 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, setCurrentView, isOpen, 
       items: [
         { id: View.DASHBOARD, label: 'Tableau de bord', icon: LayoutDashboard },
         { id: View.REPORTS, label: 'Rapports & Exports', icon: FileBarChart },
+        { id: View.CALENDAR, label: 'Calendrier Financier', icon: Calendar },
       ]
     },
     {
@@ -72,6 +77,7 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, setCurrentView, isOpen, 
       items: [
         { id: View.BUDGET, label: 'Budgets & Projets', icon: PieChart },
         { id: View.GOVERNANCE, label: 'Gouvernance', icon: Users },
+        { id: View.DOCUMENTS, label: 'Coffre-fort Numérique', icon: FolderLock },
       ]
     }
   ];
