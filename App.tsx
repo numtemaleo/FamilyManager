@@ -7,12 +7,12 @@ import {
   Car, Landmark, Gem, Laptop, Calendar, ArrowRight, Clock, User, Zap, Lock, Trash2, Mail,
   LogOut, ChevronDown, BellRing, Download, Printer, FileText, Layout, GripVertical, Eye, EyeOff,
   Shield, Phone, AtSign, CreditCard, Repeat, CheckSquare, File, UploadCloud, Calculator, Star, Archive,
-  ChevronLeft, ChevronRight as ChevronRightIcon, Tag, FolderLock
+  ChevronLeft, ChevronRight as ChevronRightIcon, Tag, FolderLock, Percent
 } from 'lucide-react';
 import { FamilyProvider, useFamily } from './context/FamilyContext';
 import Sidebar, { View } from './components/layout/Sidebar';
 import { BudgetChart, ExpensesPieChart, AssetsDistributionChart, LiabilitiesDistributionChart, IncomeVsExpenseChart, ProjectContributionChart } from './components/FinancialCharts';
-import { TransactionType, AccountClass, Transaction, VoteOption, ChartOfAccountItem, InternalDebt, Asset, Project, Role, Member, PersonalGoal, Subscription, ProjectTask, FamilyDocument } from './types';
+import { TransactionType, AccountClass, Transaction, VoteOption, ChartOfAccountItem, InternalDebt, Asset, Project, Role, Member, PersonalGoal, Subscription, ProjectTask, FamilyDocument, Liability } from './types';
 import Modal from './components/ui/Modal';
 import AssistantChat from './components/AssistantChat';
 import LandingPage from './components/LandingPage';
@@ -1528,11 +1528,21 @@ const InternalDebtsPage: React.FC = () => {
 };
 
 const AssetsPage: React.FC = () => {
-    const { assets, addAsset } = useFamily();
-    const [isModalOpen, setIsModalOpen] = useState(false);
+    const { assets, addAsset, removeAsset, liabilities, addLiability, removeLiability } = useFamily();
+    
+    // Asset Modal State
+    const [isAssetModalOpen, setIsAssetModalOpen] = useState(false);
     const [newAsset, setNewAsset] = useState<{name: string; type: Asset['type']; value: string; acquisitionDate: string; description: string;}>({
         name: '', type: 'REAL_ESTATE', value: '', acquisitionDate: new Date().toISOString().split('T')[0], description: ''
     });
+
+    // Liability Modal State
+    const [isLiabilityModalOpen, setIsLiabilityModalOpen] = useState(false);
+    const [newLiability, setNewLiability] = useState<{name: string; totalAmount: string; remainingAmount: string; monthlyPayment: string; interestRate: string; endDate: string; creditor: string}>({
+        name: '', totalAmount: '', remainingAmount: '', monthlyPayment: '', interestRate: '0', endDate: '', creditor: ''
+    });
+
+    // Create Asset
     const handleCreateAsset = (e: React.FormEvent) => {
         e.preventDefault();
         if(newAsset.name && newAsset.value) {
@@ -1541,11 +1551,35 @@ const AssetsPage: React.FC = () => {
                 name: newAsset.name, type: newAsset.type, value: parseFloat(newAsset.value), acquisitionDate: newAsset.acquisitionDate, description: newAsset.description
             };
             addAsset(asset);
-            setIsModalOpen(false);
+            setIsAssetModalOpen(false);
             setNewAsset({ name: '', type: 'REAL_ESTATE', value: '', acquisitionDate: new Date().toISOString().split('T')[0], description: '' });
         }
     };
+
+    // Create Liability
+    const handleCreateLiability = (e: React.FormEvent) => {
+        e.preventDefault();
+        if(newLiability.name && newLiability.remainingAmount) {
+            const liability: Liability = {
+                id: Math.random().toString(36).substr(2, 9),
+                name: newLiability.name,
+                totalAmount: parseFloat(newLiability.totalAmount) || parseFloat(newLiability.remainingAmount),
+                remainingAmount: parseFloat(newLiability.remainingAmount),
+                monthlyPayment: parseFloat(newLiability.monthlyPayment),
+                interestRate: parseFloat(newLiability.interestRate),
+                endDate: newLiability.endDate,
+                creditor: newLiability.creditor
+            };
+            addLiability(liability);
+            setIsLiabilityModalOpen(false);
+            setNewLiability({ name: '', totalAmount: '', remainingAmount: '', monthlyPayment: '', interestRate: '0', endDate: '', creditor: '' });
+        }
+    };
+
     const totalAssetsValue = assets.reduce((acc, curr) => acc + curr.value, 0);
+    const totalLiabilitiesValue = liabilities.reduce((acc, curr) => acc + curr.remainingAmount, 0);
+    const netWorth = totalAssetsValue - totalLiabilitiesValue;
+
     const getIconForType = (type: string) => {
         switch(type) {
             case 'REAL_ESTATE': return <Building2 size={24} className="text-emerald-600" />;
@@ -1556,27 +1590,46 @@ const AssetsPage: React.FC = () => {
             default: return <Building2 size={24} className="text-slate-400" />;
         }
     };
+
     const translateType = (type: string) => {
         const map: Record<string, string> = { 'REAL_ESTATE': 'Immobilier', 'VEHICLE': 'Véhicule', 'FINANCIAL': 'Financier', 'VALUABLE': 'Objet de valeur', 'EQUIPMENT': 'Équipement' };
         return map[type] || type;
     };
+
     return (
         <div className="space-y-8 animate-fade-in">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                 <div className="bg-gradient-to-r from-slate-900 to-slate-800 text-white rounded-xl p-6 shadow-lg w-full md:w-auto min-w-[300px]">
-                     <p className="text-slate-400 font-medium text-sm mb-1">Valorisation Totale des Actifs</p>
-                     <h2 className="text-3xl font-bold">{totalAssetsValue.toLocaleString()} €</h2>
-                     <div className="mt-3 text-xs bg-white/10 inline-block px-2 py-1 rounded">{assets.length} éléments enregistrés</div>
+            {/* Header Summary */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                 <div className="bg-gradient-to-r from-slate-900 to-slate-800 text-white rounded-xl p-6 shadow-lg">
+                     <p className="text-slate-400 font-medium text-sm mb-1 uppercase tracking-wider">Patrimoine Net</p>
+                     <h2 className="text-3xl font-bold">{netWorth.toLocaleString()} €</h2>
+                     <div className="mt-2 text-xs text-slate-400">Actifs - Dettes</div>
                  </div>
-                 <button onClick={() => setIsModalOpen(true)} className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-3 rounded-xl font-semibold shadow-md transition-colors w-full md:w-auto justify-center">
-                     <Plus size={20} /> Ajouter un actif
-                 </button>
+                 <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+                     <p className="text-slate-500 font-medium text-sm mb-1 uppercase tracking-wider">Total Actifs</p>
+                     <h2 className="text-2xl font-bold text-emerald-600">+{totalAssetsValue.toLocaleString()} €</h2>
+                     <div className="mt-2 text-xs text-slate-400">{assets.length} éléments</div>
+                 </div>
+                 <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+                     <p className="text-slate-500 font-medium text-sm mb-1 uppercase tracking-wider">Total Dettes</p>
+                     <h2 className="text-2xl font-bold text-red-600">-{totalLiabilitiesValue.toLocaleString()} €</h2>
+                     <div className="mt-2 text-xs text-slate-400">{liabilities.length} emprunts en cours</div>
+                 </div>
             </div>
+
+            {/* Assets Section */}
             <section>
-                <h3 className="text-lg font-bold text-slate-800 mb-4 border-l-4 border-emerald-500 pl-3">Inventaire</h3>
+                <div className="flex justify-between items-center mb-4 border-b border-slate-200 pb-2">
+                    <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                        <Building2 className="text-emerald-500" /> Inventaire des Actifs
+                    </h3>
+                    <button onClick={() => setIsAssetModalOpen(true)} className="flex items-center gap-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 px-3 py-2 rounded-lg text-sm font-bold transition-colors">
+                        <Plus size={16} /> Ajouter Actif
+                    </button>
+                </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {assets.map(asset => (
-                        <div key={asset.id} className="group bg-white rounded-xl border border-slate-100 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.05)] overflow-hidden hover:border-emerald-200 hover:shadow-lg transition-all">
+                        <div key={asset.id} className="group bg-white rounded-xl border border-slate-100 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.05)] overflow-hidden hover:border-emerald-200 hover:shadow-lg transition-all relative">
                              <div className="p-5">
                                  <div className="flex justify-between items-start mb-4">
                                      <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 group-hover:scale-105 transition-transform">{getIconForType(asset.type)}</div>
@@ -1586,14 +1639,74 @@ const AssetsPage: React.FC = () => {
                                  {asset.description && <p className="text-xs text-slate-400 line-clamp-2 mb-3">{asset.description}</p>}
                                  <div className="flex items-end justify-between mt-4 border-t border-slate-50 pt-4">
                                      <div><p className="text-[10px] uppercase text-slate-400 font-semibold mb-0.5">Valeur estimée</p><p className="text-xl font-bold text-slate-900">{asset.value.toLocaleString()} €</p></div>
-                                     <div className="text-right"><div className="flex items-center gap-1 text-slate-400 text-xs" title="Date d'acquisition"><Calendar size={12} /><span>{new Date(asset.acquisitionDate).toLocaleDateString()}</span></div></div>
+                                     <div className="text-right">
+                                         <button onClick={() => removeAsset(asset.id)} className="text-red-300 hover:text-red-500 transition-colors p-1" title="Supprimer">
+                                             <Trash2 size={16} />
+                                         </button>
+                                     </div>
                                  </div>
                              </div>
                         </div>
                     ))}
                 </div>
             </section>
-            <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Ajouter un Actif">
+
+            {/* Liabilities Section */}
+            <section>
+                <div className="flex justify-between items-center mb-4 border-b border-slate-200 pb-2">
+                    <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                        <TrendingDown className="text-red-500" /> Dettes Bancaires & Emprunts
+                    </h3>
+                    <button onClick={() => setIsLiabilityModalOpen(true)} className="flex items-center gap-2 bg-red-50 text-red-700 hover:bg-red-100 px-3 py-2 rounded-lg text-sm font-bold transition-colors">
+                        <Plus size={16} /> Ajouter Dette
+                    </button>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {liabilities.length === 0 ? (
+                        <div className="col-span-3 text-center py-8 text-slate-400 italic bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                            Aucune dette enregistrée. Bravo ! 🎉
+                        </div>
+                    ) : (
+                        liabilities.map(liability => (
+                            <div key={liability.id} className="group bg-white rounded-xl border border-slate-100 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.05)] overflow-hidden hover:border-red-200 hover:shadow-lg transition-all">
+                                 <div className="p-5">
+                                     <div className="flex justify-between items-start mb-4">
+                                         <div className="p-3 bg-red-50 text-red-600 rounded-xl border border-red-100 group-hover:scale-105 transition-transform"><Building2 size={24}/></div>
+                                         <span className="text-[10px] font-bold tracking-wider uppercase text-slate-400 bg-slate-50 px-2 py-1 rounded-md border border-slate-100">Prêt Bancaire</span>
+                                     </div>
+                                     <h4 className="font-bold text-slate-800 text-lg mb-1 line-clamp-1">{liability.name}</h4>
+                                     <p className="text-xs text-slate-500 mb-3">{liability.creditor} • Taux {liability.interestRate}%</p>
+                                     
+                                     <div className="w-full bg-slate-100 rounded-full h-1.5 mb-2">
+                                         <div className="bg-red-500 h-1.5 rounded-full" style={{ width: `${(liability.remainingAmount / liability.totalAmount) * 100}%` }}></div>
+                                     </div>
+                                     <div className="flex justify-between text-[10px] text-slate-400 mb-4">
+                                         <span>Reste: {Math.round((liability.remainingAmount / liability.totalAmount) * 100)}%</span>
+                                         <span>Fin: {new Date(liability.endDate).toLocaleDateString()}</span>
+                                     </div>
+
+                                     <div className="flex items-end justify-between mt-2 border-t border-slate-50 pt-4">
+                                         <div>
+                                             <p className="text-[10px] uppercase text-slate-400 font-semibold mb-0.5">Restant Dû</p>
+                                             <p className="text-xl font-bold text-slate-900">{liability.remainingAmount.toLocaleString()} €</p>
+                                         </div>
+                                         <div className="text-right">
+                                              <p className="text-[10px] uppercase text-slate-400 font-semibold mb-0.5">Mensualité</p>
+                                              <p className="text-sm font-bold text-red-600">-{liability.monthlyPayment} €</p>
+                                         </div>
+                                     </div>
+                                     <button onClick={() => removeLiability(liability.id)} className="absolute top-4 right-4 text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity">
+                                         <Trash2 size={16} />
+                                     </button>
+                                 </div>
+                            </div>
+                        ))
+                    )}
+                </div>
+            </section>
+
+            {/* Asset Modal */}
+            <Modal isOpen={isAssetModalOpen} onClose={() => setIsAssetModalOpen(false)} title="Ajouter un Actif">
                 <form onSubmit={handleCreateAsset} className="space-y-4">
                     <div><label className="block text-sm font-medium text-slate-700 mb-1">Nom / Libellé</label><input type="text" required placeholder="ex: Appartement Centre-Ville" className="w-full p-2 border border-slate-300 rounded-lg" value={newAsset.name} onChange={e => setNewAsset({...newAsset, name: e.target.value})} /></div>
                     <div className="grid grid-cols-2 gap-4">
@@ -1603,6 +1716,24 @@ const AssetsPage: React.FC = () => {
                     <div><label className="block text-sm font-medium text-slate-700 mb-1">Date d'Acquisition</label><input type="date" required className="w-full p-2 border border-slate-300 rounded-lg" value={newAsset.acquisitionDate} onChange={e => setNewAsset({...newAsset, acquisitionDate: e.target.value})} /></div>
                     <div><label className="block text-sm font-medium text-slate-700 mb-1">Description</label><textarea rows={3} className="w-full p-2 border border-slate-300 rounded-lg" value={newAsset.description} onChange={e => setNewAsset({...newAsset, description: e.target.value})} /></div>
                     <button type="submit" className="w-full bg-slate-900 text-white py-2.5 rounded-lg font-bold hover:bg-slate-800 transition-colors mt-2">Enregistrer l'actif</button>
+                </form>
+            </Modal>
+
+            {/* Liability Modal */}
+            <Modal isOpen={isLiabilityModalOpen} onClose={() => setIsLiabilityModalOpen(false)} title="Ajouter une Dette Bancaire">
+                <form onSubmit={handleCreateLiability} className="space-y-4">
+                    <div><label className="block text-sm font-medium text-slate-700 mb-1">Nom de l'emprunt</label><input type="text" required placeholder="ex: Crédit Immo Résidence Principale" className="w-full p-2 border border-slate-300 rounded-lg" value={newLiability.name} onChange={e => setNewLiability({...newLiability, name: e.target.value})} /></div>
+                    <div><label className="block text-sm font-medium text-slate-700 mb-1">Créancier (Banque)</label><input type="text" required placeholder="ex: BNP Paribas" className="w-full p-2 border border-slate-300 rounded-lg" value={newLiability.creditor} onChange={e => setNewLiability({...newLiability, creditor: e.target.value})} /></div>
+                    <div className="grid grid-cols-2 gap-4">
+                        <div><label className="block text-sm font-medium text-slate-700 mb-1">Montant Initial (€)</label><input type="number" required className="w-full p-2 border border-slate-300 rounded-lg" value={newLiability.totalAmount} onChange={e => setNewLiability({...newLiability, totalAmount: e.target.value})} /></div>
+                        <div><label className="block text-sm font-medium text-slate-700 mb-1">Restant Dû (€)</label><input type="number" required className="w-full p-2 border border-slate-300 rounded-lg" value={newLiability.remainingAmount} onChange={e => setNewLiability({...newLiability, remainingAmount: e.target.value})} /></div>
+                    </div>
+                    <div className="grid grid-cols-3 gap-4">
+                        <div><label className="block text-sm font-medium text-slate-700 mb-1">Mensualité (€)</label><input type="number" required className="w-full p-2 border border-slate-300 rounded-lg" value={newLiability.monthlyPayment} onChange={e => setNewLiability({...newLiability, monthlyPayment: e.target.value})} /></div>
+                        <div><label className="block text-sm font-medium text-slate-700 mb-1">Taux (%)</label><input type="number" step="0.01" required className="w-full p-2 border border-slate-300 rounded-lg" value={newLiability.interestRate} onChange={e => setNewLiability({...newLiability, interestRate: e.target.value})} /></div>
+                        <div><label className="block text-sm font-medium text-slate-700 mb-1">Fin prévue</label><input type="date" required className="w-full p-2 border border-slate-300 rounded-lg" value={newLiability.endDate} onChange={e => setNewLiability({...newLiability, endDate: e.target.value})} /></div>
+                    </div>
+                    <button type="submit" className="w-full bg-red-600 text-white py-2.5 rounded-lg font-bold hover:bg-red-700 transition-colors mt-2">Enregistrer la dette</button>
                 </form>
             </Modal>
         </div>
@@ -2318,7 +2449,7 @@ const MainLayout: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
           case View.REPORTS: return "Rapports & Exports";
           case View.BILAN: return "Bilan Financier";
           case View.RESULTAT: return "Compte de Résultat";
-          case View.ASSETS: return "Patrimoine & Actifs";
+          case View.ASSETS: return "Patrimoine : Actifs & Dettes"; // Updated title
           case View.INTERNAL_DEBTS: return "Dettes Internes";
           case View.BUDGET: return "Budgets & Projets";
           case View.GOVERNANCE: return "Gouvernance Familiale";

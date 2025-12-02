@@ -28,25 +28,27 @@ interface FamilyState {
 
 interface FamilyContextType extends FamilyState {
   addTransaction: (tx: Transaction) => void;
-  removeTransaction: (id: string) => void; // Added
+  removeTransaction: (id: string) => void;
   addAsset: (asset: Asset) => void;
-  removeAsset: (id: string) => void; // Added
+  removeAsset: (id: string) => void;
+  addLiability: (liability: Liability) => void; // Added
+  removeLiability: (id: string) => void; // Added
   updateSettings: (settings: Partial<FamilySettings>) => void;
   addProject: (project: Project) => void;
   updateProject: (id: string, updates: Partial<Project>) => void;
-  removeProject: (id: string) => void; // Added
+  removeProject: (id: string) => void;
   addProposal: (proposal: Proposal) => void;
-  removeProposal: (id: string) => void; // Added
+  removeProposal: (id: string) => void;
   castVote: (proposalId: string, vote: Vote) => void;
   addAccount: (account: ChartOfAccountItem) => void;
   updateAccount: (code: string, updates: Partial<ChartOfAccountItem>) => void;
   addInternalDebt: (debt: InternalDebt) => void;
-  removeInternalDebt: (id: string) => void; // Added
+  removeInternalDebt: (id: string) => void;
   addMember: (member: Member) => void;
   removeMember: (id: string) => void;
   updateCurrentUser: (updates: Partial<Member>) => void;
   addSubscription: (sub: Subscription) => void;
-  removeSubscription: (id: string) => void; // Added
+  removeSubscription: (id: string) => void;
   addDocument: (doc: FamilyDocument) => void;
   removeDocument: (id: string) => void;
   getFinancialSummary: () => any;
@@ -120,6 +122,14 @@ export const FamilyProvider: React.FC<{ children: ReactNode }> = ({ children }) 
 
   const removeAsset = (id: string) => {
     setAssets(prev => prev.filter(a => a.id !== id));
+  };
+
+  const addLiability = (liability: Liability) => {
+    setLiabilities(prev => [...prev, liability]);
+  };
+
+  const removeLiability = (id: string) => {
+    setLiabilities(prev => prev.filter(l => l.id !== id));
   };
 
   const updateSettings = (newSettings: Partial<FamilySettings>) => {
@@ -244,6 +254,8 @@ export const FamilyProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     removeTransaction,
     addAsset,
     removeAsset,
+    addLiability,
+    removeLiability,
     updateSettings,
     addProject,
     updateProject,
