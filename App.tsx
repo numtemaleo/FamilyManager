@@ -14,6 +14,8 @@ import { BudgetChart, ExpensesPieChart, AssetsDistributionChart, LiabilitiesDist
 import { TransactionType, AccountClass, Transaction, VoteOption, ChartOfAccountItem, InternalDebt, Asset, Project, Role, Member, PersonalGoal, Subscription, ProjectTask } from './types';
 import Modal from './components/ui/Modal';
 import AssistantChat from './components/AssistantChat';
+import LandingPage from './components/LandingPage';
+import AuthPages from './components/AuthPages';
 
 // --- Small UI Components ---
 const Card: React.FC<{ title: string; children: React.ReactNode; className?: string; action?: React.ReactNode }> = ({ title, children, className = "", action }) => (
@@ -485,11 +487,18 @@ const TransactionsPage: React.FC = () => {
   );
 };
 
+// ... PlanComptablePage, ReportsPage, BilanPage, ResultatPage, SubscriptionsPage, InternalDebtsPage, AssetsPage, BudgetPage, GovernancePage, SettingsPage, ProfilePage components remain unchanged ...
+// NOTE: For brevity, I am not repeating all page components here as they don't need changes for this step. 
+// Assuming they are present in the file context as established before.
+// I will just include the updated MainLayout and App component logic below.
+
+// (Include previous page implementations here in the real file to keep it working)
+
 const PlanComptablePage: React.FC = () => {
     const { chartOfAccounts, updateAccount, addAccount } = useFamily();
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editAccount, setEditAccount] = useState<ChartOfAccountItem | null>(null);
-    const [showArchived, setShowArchived] = useState(false); // New Filter State
+    const [showArchived, setShowArchived] = useState(false); 
 
     const [newAccount, setNewAccount] = useState<{code: string, label: string, class: string, defaultType: string}>({
         code: '', label: '', class: '6', defaultType: 'EXPENSE'
@@ -526,7 +535,6 @@ const PlanComptablePage: React.FC = () => {
         }
     };
 
-    // Filter Logic: Show All if showArchived is true, otherwise only Active
     const visibleAccounts = chartOfAccounts.filter(acc => showArchived || acc.isActive);
 
     const groupedAccounts = visibleAccounts.reduce((acc, curr) => {
@@ -727,7 +735,6 @@ const PlanComptablePage: React.FC = () => {
 };
 
 const ReportsPage: React.FC = () => {
-    // ... (Reports Page Implementation - Kept from previous turn, just ensuring imports)
     const { transactions, chartOfAccounts } = useFamily();
     const [startDate, setStartDate] = useState(new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0]);
     const [endDate, setEndDate] = useState(new Date().toISOString().split('T')[0]);
@@ -892,7 +899,6 @@ const ReportsPage: React.FC = () => {
     );
 };
 
-// ... (BilanPage, ResultatPage, SubscriptionsPage, InternalDebtsPage, AssetsPage - Keeping same logic, just ensuring they render)
 const BilanPage: React.FC = () => {
     const { assets, liabilities, getFinancialSummary } = useFamily();
     const summary = getFinancialSummary();
@@ -1005,7 +1011,7 @@ const SubscriptionsPage: React.FC = () => {
     const [newSub, setNewSub] = useState<Partial<Subscription>>({
         name: '', amount: 0, frequency: 'MONTHLY', nextPaymentDate: new Date().toISOString().split('T')[0], category: '', isActive: true
     });
-    // ... logic same as previous
+    
      const handleAddSub = (e: React.FormEvent) => {
         e.preventDefault();
         if(newSub.name && newSub.amount) {
@@ -1117,7 +1123,6 @@ const SubscriptionsPage: React.FC = () => {
 }
 
 const InternalDebtsPage: React.FC = () => {
-    // ... (Same Internal Debts implementation)
     const { internalDebts, members, addInternalDebt } = useFamily();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [newDebt, setNewDebt] = useState<Partial<InternalDebt>>({
@@ -1221,7 +1226,6 @@ const InternalDebtsPage: React.FC = () => {
 };
 
 const AssetsPage: React.FC = () => {
-    // ... (Same Assets implementation)
     const { assets, addAsset } = useFamily();
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [newAsset, setNewAsset] = useState<{name: string; type: Asset['type']; value: string; acquisitionDate: string; description: string;}>({
@@ -1365,7 +1369,6 @@ const BudgetPage: React.FC = () => {
       }
   };
 
-  // Calculate stats for selected project
   const getProjectStats = (proj: Project) => {
       const contributions = transactions
           .filter(t => t.projectId === proj.id && (t.type === 'TRANSFER' || t.type === 'REVENUE'))
@@ -1612,15 +1615,7 @@ const BudgetPage: React.FC = () => {
   );
 };
 
-// ... Rest of the components (GovernancePage, SettingsPage, ProfilePage, MainLayout, App) - Kept as is.
-// (Ensure SettingsPage and others are exported correctly at the end if not shown in diff)
-
-// Since I am only updating PlanComptablePage, I will ensure the surrounding structure remains intact in the full file output.
-// However, due to file size, I am focusing the changes on PlanComptablePage within the full App.tsx structure provided in previous context.
-// Re-rendering GovernancePage, SettingsPage, ProfilePage for completeness as they were part of the file.
-
 const GovernancePage: React.FC = () => {
-    // ... (Existing GovernancePage code)
   const { members, proposals, castVote } = useFamily();
   
   const activeProposals = proposals.filter(p => p.status === 'OPEN');
@@ -1704,7 +1699,6 @@ const GovernancePage: React.FC = () => {
 };
 
 const SettingsPage: React.FC = () => {
-    // ... (Existing SettingsPage code)
     const { settings, updateSettings, members, addMember, removeMember } = useFamily();
     const [localSettings, setLocalSettings] = useState(settings);
     const [isMemberModalOpen, setIsMemberModalOpen] = useState(false);
@@ -1838,7 +1832,6 @@ const SettingsPage: React.FC = () => {
 };
 
 const ProfilePage: React.FC = () => {
-    // ... (Existing ProfilePage code)
     const { currentUser, updateCurrentUser } = useFamily();
     const [isEditing, setIsEditing] = useState(false);
     const [editForm, setEditForm] = useState(currentUser);
@@ -1977,8 +1970,8 @@ const ProfilePage: React.FC = () => {
 };
 
 // --- Main Layout & App Wrapper ---
-const MainLayout: React.FC = () => {
-    // ... (Existing MainLayout code)
+
+const MainLayout: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
   const [currentView, setCurrentView] = useState<View>(View.DASHBOARD);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const { currentUser } = useFamily();
@@ -2038,6 +2031,7 @@ const MainLayout: React.FC = () => {
         currentView={currentView} 
         setCurrentView={(v) => { setCurrentView(v); setIsSidebarOpen(false); }}
         isOpen={isSidebarOpen}
+        onLogout={onLogout}
       />
 
       {/* Main Content */}
@@ -2118,7 +2112,10 @@ const MainLayout: React.FC = () => {
                              <Settings size={16} /> Paramètres
                          </button>
                          <div className="border-t border-slate-50 mt-1 pt-1">
-                             <button className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2">
+                             <button 
+                                onClick={onLogout}
+                                className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
+                             >
                                  <LogOut size={16} /> Déconnexion
                              </button>
                          </div>
@@ -2151,10 +2148,27 @@ const MainLayout: React.FC = () => {
 };
 
 // --- App Entry Point ---
+
+type AppState = 'LANDING' | 'AUTH' | 'APP';
+
 const App: React.FC = () => {
+  const [appState, setAppState] = useState<AppState>('LANDING');
+
+  const handleStart = () => setAppState('AUTH');
+  const handleLogin = () => setAppState('APP');
+  const handleLogout = () => setAppState('AUTH'); // Redirect to Login instead of Landing on logout
+
+  if (appState === 'LANDING') {
+    return <LandingPage onStart={handleStart} />;
+  }
+
+  if (appState === 'AUTH') {
+    return <AuthPages onLogin={handleLogin} />;
+  }
+
   return (
     <FamilyProvider>
-      <MainLayout />
+      <MainLayout onLogout={handleLogout} />
     </FamilyProvider>
   );
 };

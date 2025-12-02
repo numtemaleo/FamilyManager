@@ -37,9 +37,10 @@ interface SidebarProps {
   currentView: View;
   setCurrentView: (view: View) => void;
   isOpen: boolean;
+  onLogout: () => void;
 }
 
-const Sidebar: React.FC<SidebarProps> = ({ currentView, setCurrentView, isOpen }) => {
+const Sidebar: React.FC<SidebarProps> = ({ currentView, setCurrentView, isOpen, onLogout }) => {
   const { settings } = useFamily();
 
   const menuGroups = [
@@ -137,7 +138,10 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, setCurrentView, isOpen }
           <Settings size={18} />
           <span>Paramètres</span>
         </button>
-        <button className="flex items-center gap-3 px-3 py-2 w-full rounded-lg text-sm font-medium text-red-400 hover:bg-red-950/30 hover:text-red-300 transition-colors">
+        <button 
+          onClick={onLogout}
+          className="flex items-center gap-3 px-3 py-2 w-full rounded-lg text-sm font-medium text-red-400 hover:bg-red-950/30 hover:text-red-300 transition-colors"
+        >
           <LogOut size={18} />
           <span>Déconnexion</span>
         </button>
